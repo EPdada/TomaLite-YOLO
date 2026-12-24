@@ -1,0 +1,41 @@
+box_loss: wiou_v3
+# parameters
+nc: 3  # number of classes
+depth_multiple: 0.33  # model depth multiple
+width_multiple: 0.50  # layer channel multiple
+
+# anchors
+anchors:
+  - [10,13, 16,30, 33,23]  # P3/8
+  - [30,61, 62,45, 59,119]  # P4/16
+  - [116,90, 156,198, 373,326]  # P5/32
+
+# YOLOv5 backbone
+backbone:
+  # [from, number, module, args]
+  [[-1, 1, Focus, [64, 3]],  # 0-P1/2
+   [-1, 1, Conv, [128, 3, 2]],  # 1-P2/4
+   [-1, 3, C3, [128]],
+   [-1, 1, Conv, [256, 3, 2]],  # 3-P3/8
+   [-1, 9, C3EMA, [256]],
+   [-1, 1, Conv, [512, 3, 2]],  # 5-P4/16
+   [-1, 9, C3EMA, [512]],
+   [-1, 1, Conv, [1024, 3, 2]],  # 7-P5/32
+   [-1, 1, SPP, [1024, [5, 9, 13]]],
+   [-1, 3, C3, [1024, False]],  # 9
+  ]
+
+# One P3-P5 BiFPN cell using 128 channels after width scaling
+head:
+  - [4, 1, Conv, [256, 1, 1]]       # 10 P3
+  - [6, 1, Conv, [256, 1, 1]]       # 11 P4
+  - [9, 1, Conv, [256, 1, 1]]       # 12 P5
+  - [12, 1, nn.Upsample, [null, 2, nearest]]
+  - [[11, 13], 1, BiFPNNode, []]    # 14 P4 top-down
+  - [14, 1, nn.Upsample, [null, 2, nearest]]
+  - [[10, 15], 1, BiFPNNode, []]    # 16 P3 output
+  - [16, 1, nn.MaxPool2d, [3, 2, 1]]
+  - [[11, 14, 17], 1, BiFPNNode, []] # 18 P4 output
+  - [18, 1, nn.MaxPool2d, [3, 2, 1]]
+  - [[12, 19], 1, BiFPNNode, []]    # 20 P5 output
+  - [[16, 18, 20], 1, Detect, [nc, anchors]]

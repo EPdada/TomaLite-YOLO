@@ -1,0 +1,16 @@
+# Recorded direct runtime dependencies from the reference machine.
+# Python 3.12.7, Windows, NVIDIA RTX 4060. Local torch wheels used CUDA 12.1.
+# Optional constraints only. This is not a cross-platform lockfile.
+torch==2.2.2
+torchvision==0.17.2
+numpy==1.26.4
+opencv-python==4.8.0.74
+matplotlib==3.9.2
+pandas==2.2.3
+Pillow==11.0.0
+PyYAML==6.0.1
+scipy==1.14.1
+seaborn==0.13.2
+tensorboard==2.18.0
+thop==0.1.1.post2209072238
+tqdm==4.67.0

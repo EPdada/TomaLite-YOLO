@@ -1,0 +1,5 @@
+# Paths are relative to the repository working directory.
+train: datasets/tomato/images/train
+val: datasets/tomato/images/val
+nc: 3
+names: [half_ripe, ripe, unripe]
