@@ -13,9 +13,9 @@ Detect tomatoes in a single RGB image and classify each fruit as **half-ripe, ri
 | [D30 · Mixed colors](examples/D30.jpg) | [D31 · Stem occlusion](examples/D31.jpg) | [D35 · Greenhouse background](examples/D35.jpg) |
 |:---:|:---:|:---:|
 | ![D30 · Lite + BiFPN](docs/D30.jpg) | ![D31 · Lite + BiFPN](docs/D31.jpg) | ![D35 · Lite + BiFPN](docs/D35.jpg) |
-| Ripe × 1 · Unripe × 2 | Half-ripe × 1 · Unripe × 3 | Ripe × 3 · Unripe × 15 |
+| Half-ripe × 1 · Ripe × 1 · Unripe × 2 | Half-ripe × 1 · Unripe × 3 | Half-ripe × 1 · Ripe × 3 · Unripe × 14 |
 
-**Lite + BiFPN** predictions on CPU at a confidence threshold of 0.25. Select a column heading to view the input. Counts reflect model predictions after NMS, without manual corrections. On D35, the model finds three ripe tomatoes in the foreground. The 15 unripe predictions include background and edge detections, some of which may overlap.
+**Lite + BiFPN** predictions on CPU at confidence 0.25. Select a column heading to view the input. Counts include background detections after NMS, without manual corrections.
 
 ## Quick start
 
@@ -45,16 +45,16 @@ The recorded runs used Windows, Python 3.12.7, PyTorch 2.2.2 and torchvision 0.1
 
 ## Models and weights
 
-Start with **Lite** for latency or **Lite + BiFPN** for a smaller model. Relative to the baseline, Lite reduced median latency by 26.0%. Lite + BiFPN used 69.6% fewer parameters, with a 2.73 percentage point drop in mAP50–95.
+**YOLOv5s** achieved the highest validation mAP50–95. **Lite** had the lowest median latency. **Lite + BiFPN** used the fewest parameters, 69.6% fewer than YOLOv5s.
 
 | Configuration | Weights | Params | GFLOPs | mAP50 | mAP50–95 | Latency |
 |---|---:|---:|---:|---:|---:|---:|
-| [YOLOv5s](models/baseline.yaml) | [14.39 MB](weights/baseline.pt) | 7.07 M | 16.49 | 94.89% | **82.83%** | 5.900 ms |
-| [Full](models/full.yaml) | [9.04 MB](weights/full.pt) | 4.41 M | 12.06 | **95.12%** | 81.83% | 6.501 ms |
-| [Lite](models/lite.yaml)¹ | [5.47 MB](weights/lite.pt) | 2.64 M | 11.32 | 94.92% | 80.79% | **4.365 ms** |
-| [Lite + BiFPN](models/lite_bifpn.yaml) | [**4.49 MB**](weights/lite_bifpn.pt) | **2.15 M** | **8.91** | 94.26% | 80.10% | 5.276 ms |
+| [YOLOv5s](models/baseline.yaml) | [14.39 MB](weights/baseline.pt) | 7.07 M | 16.49 | 95.23% | 83.11% | 12.894 ms |
+| [Full](models/full.yaml) | [9.04 MB](weights/full.pt) | 4.41 M | 12.06 | 95.15% | 81.55% | 13.920 ms |
+| [Lite](models/lite.yaml) | [5.46 MB](weights/lite.pt) | 2.64 M | 11.32 | 94.94% | 80.48% | 9.193 ms |
+| [Lite + BiFPN](models/lite_bifpn.yaml) | [4.49 MB](weights/lite_bifpn.pt) | 2.15 M | 8.91 | 93.85% | 79.87% | 11.204 ms |
 
-¹ Lite uses epoch 57 of an interrupted run. The other checkpoints are the best within 50 epochs. Batch sizes and learning-rate schedules differ, so the table compares checkpoints rather than isolating architectural effects.
+Each model trained for 50 epochs with batch size 8, two data workers and seed 1. Results use the best checkpoint from each run.
 
 Accuracy uses the same 784 private validation images. Latency is median forward pass plus NMS on an RTX 4060 at FP16, 640 × 640, batch 1. It excludes preprocessing and transfers. [Full protocol](BENCHMARKS.md) · [SHA-256 checksums](weights/SHA256SUMS)
 
@@ -78,7 +78,7 @@ class_id x_center y_center width height
 Normalize coordinates and sizes to 0–1. Class IDs are 0 half-ripe, 1 ripe and 2 unripe. Keep each plant or capture sequence within one split. This command trains from scratch for 50 epochs.
 
 ```bash
-python train.py --cfg models/lite_bifpn.yaml --data data/tomato.yaml --epochs 50 --batch-size 8 --workers 2 --img-size 640 640 --noautoanchor --seed 1 --device 0 --name lite_bifpn
+python train.py --cfg models/lite_bifpn.yaml --data data/tomato.yaml --epochs 50 --lr-prefix 42 100 --batch-size 8 --workers 2 --img-size 640 640 --noautoanchor --seed 1 --device 0 --name lite_bifpn
 ```
 
 The experiments initialized matching backbone layers from YOLOv5s. For that setup, obtain a trusted YOLOv5 v5.0 checkpoint separately and append `--weights weights/yolov5s.pt --backbone-only`.

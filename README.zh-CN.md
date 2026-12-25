@@ -15,9 +15,9 @@
 | [D30 · 多色果实](examples/D30.jpg) | [D31 · 枝茎遮挡](examples/D31.jpg) | [D35 · 温室背景](examples/D35.jpg) |
 |:---:|:---:|:---:|
 | ![D30 · Lite + BiFPN](docs/D30.jpg) | ![D31 · Lite + BiFPN](docs/D31.jpg) | ![D35 · Lite + BiFPN](docs/D35.jpg) |
-| 成熟 × 1 · 未成熟 × 2 | 半成熟 × 1 · 未成熟 × 3 | 成熟 × 3 · 未成熟 × 15 |
+| 半成熟 × 1 · 成熟 × 1 · 未成熟 × 2 | 半成熟 × 1 · 未成熟 × 3 | 半成熟 × 1 · 成熟 × 3 · 未成熟 × 14 |
 
-以上为 **Lite + BiFPN** 在 CPU 上的检测结果，置信度阈值为 0.25。点击列标题可查看输入图。表中数量为检测框数，未做人工校正。D35 的 18 个框包含前景的 3 个成熟果实和 15 个未成熟预测，后者集中在背景和画面边缘，可能存在重复检测。
+**Lite + BiFPN** 在 CPU 上推理，置信度阈值为 0.25。点击列标题查看原图。表中为非极大值抑制后的检测框数，包含背景中的预测，未经人工校正。
 
 ## 快速上手
 
@@ -47,16 +47,16 @@ python detect.py --weights weights/lite_bifpn.pt --source examples --device cpu 
 
 ## 模型与权重
 
-追求速度可先试 **Lite**，关注模型体积可先试 **Lite + BiFPN**。与基线相比，Lite 的中位延迟下降了 26.0%，Lite + BiFPN 的参数量减少了 69.6%。后者的 mAP50–95 比基线低 2.73 个百分点。
+本次对比中，**YOLOv5s** 的验证集 mAP50–95 最高，**Lite** 的单张推理中位延迟最低。**Lite + BiFPN** 的参数量最少，比基线减少 69.6%。
 
 | 模型配置 | 权重 | 参数量 | GFLOPs | mAP50 | mAP50–95 | 延迟 |
 |---|---:|---:|---:|---:|---:|---:|
-| [YOLOv5s](models/baseline.yaml) | [14.39 MB](weights/baseline.pt) | 7.07 M | 16.49 | 94.89% | **82.83%** | 5.900 ms |
-| [Full](models/full.yaml) | [9.04 MB](weights/full.pt) | 4.41 M | 12.06 | **95.12%** | 81.83% | 6.501 ms |
-| [Lite](models/lite.yaml)¹ | [5.47 MB](weights/lite.pt) | 2.64 M | 11.32 | 94.92% | 80.79% | **4.365 ms** |
-| [Lite + BiFPN](models/lite_bifpn.yaml) | [**4.49 MB**](weights/lite_bifpn.pt) | **2.15 M** | **8.91** | 94.26% | 80.10% | 5.276 ms |
+| [YOLOv5s](models/baseline.yaml) | [14.39 MB](weights/baseline.pt) | 7.07 M | 16.49 | 95.23% | 83.11% | 12.894 ms |
+| [Full](models/full.yaml) | [9.04 MB](weights/full.pt) | 4.41 M | 12.06 | 95.15% | 81.55% | 13.920 ms |
+| [Lite](models/lite.yaml) | [5.46 MB](weights/lite.pt) | 2.64 M | 11.32 | 94.94% | 80.48% | 9.193 ms |
+| [Lite + BiFPN](models/lite_bifpn.yaml) | [4.49 MB](weights/lite_bifpn.pt) | 2.15 M | 8.91 | 93.85% | 79.87% | 11.204 ms |
 
-¹ Lite 取自提前停止训练的第 57 轮。其余模型均为 50 轮内的最佳权重。批量和学习率计划有差异，表中为各权重实测表现。
+四组均训练 50 轮，batch 8，数据加载进程数 2，随机种子 1。表中为各组最佳权重的复测结果。
 
 精度来自同一组 784 张私有验证图。延迟为 RTX 4060 上 FP16、640 × 640、batch 1 的前向计算与 NMS 中位耗时，不含预处理和数据传输。[完整实验条件](BENCHMARKS.md) · [权重 SHA-256](weights/SHA256SUMS)
 
@@ -80,7 +80,7 @@ class_id x_center y_center width height
 坐标和宽高均归一化到 0–1。类别编号为 0 半成熟、1 成熟、2 未成熟。同一植株或连拍序列尽量放在同一集合。以下命令从随机初始化开始训练 50 轮。
 
 ```bash
-python train.py --cfg models/lite_bifpn.yaml --data data/tomato.yaml --epochs 50 --batch-size 8 --workers 2 --img-size 640 640 --noautoanchor --seed 1 --device 0 --name lite_bifpn
+python train.py --cfg models/lite_bifpn.yaml --data data/tomato.yaml --epochs 50 --lr-prefix 42 100 --batch-size 8 --workers 2 --img-size 640 640 --noautoanchor --seed 1 --device 0 --name lite_bifpn
 ```
 
 实验使用 YOLOv5s 骨干迁移初始化。若已准备可信的 YOLOv5 v5.0 预训练文件，可追加 `--weights weights/yolov5s.pt --backbone-only`。该通用预训练文件需另外准备。
